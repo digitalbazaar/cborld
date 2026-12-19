@@ -22,6 +22,48 @@ function _makeTypeTableLoader(entries) {
 }
 
 describe('cborld decode', () => {
+  describe('context dictionary ID 0', () => {
+    const url = 'urn:example:context';
+    const typeTable = new Map([['context', new Map([[url, 0]])]]);
+    const typeTableLoader = _makeTypeTableLoader([[2, typeTable]]);
+    const documentLoader = () => ({
+      documentUrl: url, document: {'@context': {foo: 'urn:example:foo'}}
+    });
+
+    for(const [context, hex] of [
+      [url, 'd9cb1d8202a20000186401'],
+      [[url], 'd9cb1d8202a2018100186401']
+    ]) {
+      const form = Array.isArray(context) ? 'a context array' : 'a context URL';
+      it(`should round-trip ${form}`, async () => {
+        const jsonldDocument = {'@context': context, foo: 1};
+        const cborldBytes = await encode({
+          jsonldDocument, registryEntryId: 2, typeTableLoader, documentLoader
+        });
+        expect(cborldBytes).equalBytes(hex);
+        expect(await decode({cborldBytes, typeTableLoader, documentLoader}))
+          .to.eql(jsonldDocument);
+      });
+    }
+
+    for(const [description, payload] of [
+      ['both context keys', [0xa2, 0x00, 0x00, 0x01, 0x80]],
+      ['a scalar under the plural key', [0xa1, 0x01, 0x00]]
+    ]) {
+      it(`should reject ${description}`, async () => {
+        const cborldBytes = Uint8Array.of(
+          0xd9, 0xcb, 0x1d, 0x82, 2, ...payload);
+        let error;
+        try {
+          await decode({cborldBytes, typeTableLoader, documentLoader});
+        } catch(e) {
+          error = e;
+        }
+        expect(error?.code).to.equal('ERR_INVALID_ENCODED_CONTEXT');
+      });
+    }
+  });
+
   it('should decode CBOR-LD bytes (no type table loader)',
     async () => {
       const cborldBytes = new Uint8Array([0xd9, 0xcb, 0x1d, 0x82, 0x01, 0xa0]);
