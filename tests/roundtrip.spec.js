@@ -1824,6 +1824,12 @@ describe('cborld round trip', () => {
           'd9cb1d8202a200198000186482046f746578742f706c61696e2c74657374'
       },
       {
+        name: 'data: URL with invalid base64 characters',
+        data: 'data:;base64,AQ...ID',
+        cborldHex:
+          'd9cb1d8202a200198000186482046f3b6261736536342c41512e2e2e4944'
+      },
+      {
         name: 'bad base64 data:',
         data:
           // missing trailing padding, should encode as non-base64
