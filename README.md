@@ -85,6 +85,20 @@ const cborldBytes = await fs.promises.readFile('out.cborld');
 const jsonldDocument = await cborld.decode({cborldBytes, documentLoader});
 ```
 
+### Unicode term ordering
+
+CBOR-LD 1.0 uses Unicode code point order to assign term IDs and visit
+scoped contexts. Earlier releases used JavaScript's UTF-16 code unit order.
+The orders differ when the first differing characters are a supplementary
+character (U+10000 or above) and a character in U+E000–U+FFFF. This applies
+to terms and type names, not ordinary text values.
+
+For compressed 1.0 documents known to use the earlier ordering, pass
+`legacyTermOrder: true` to `decode()`. The payload does not identify the
+ordering. Using the wrong order can associate values with the wrong terms
+without producing an error. Coordinate reader and writer upgrades before
+using affected contexts. Both legacy formats retain their original ordering.
+
 ## API
 
 **NOTE**: Please check `encode.js` and `decode.js` for the latest API options.
