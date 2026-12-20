@@ -43,6 +43,10 @@ const _contextUrls = [
 ];
 const contextMap = new Map(_contextUrls.map(c => [c[0], c[1].get(c[0])]));
 
+const VC_V2_URL = 'https://www.w3.org/ns/credentials/v2';
+contextMap.set(VC_V2_URL, JSON.parse(fs.readFileSync(
+  path.join(__dirname, 'contexts', 'credentials-v2.jsonld'), 'utf8')));
+
 const documentLoader = url => {
   if(contextMap.has(url)) {
     return {
@@ -73,6 +77,29 @@ const files = [
 ];
 
 describe('cborld examples', () => {
+  it('should round trip a VC 2.0 presentation with a credential', async () => {
+    // The VC 2.0 context sets a property-scoped @context to null on
+    // verifiableCredential. The embedded credential supplies its own context.
+    const jsonldDocument = {
+      '@context': [VC_V2_URL],
+      type: ['VerifiablePresentation'],
+      verifiableCredential: [{
+        '@context': [VC_V2_URL],
+        type: ['VerifiableCredential'],
+        issuer: 'https://issuer.example/1',
+        credentialSubject: {id: 'https://subject.example/1'}
+      }]
+    };
+    const cborldBytes = await encode({
+      jsonldDocument,
+      format: 'cbor-ld-1.0',
+      registryEntryId: 1,
+      documentLoader
+    });
+    const decodedDocument = await decode({cborldBytes, documentLoader});
+    expect(decodedDocument).to.deep.equal(jsonldDocument);
+  });
+
   // FIXME: outdated examples. Update examples to
   // use new tag processing
   for(const f of files) {
